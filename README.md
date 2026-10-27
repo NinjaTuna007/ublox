@@ -154,13 +154,13 @@ This opens a **tmux** session named `stick_1_bringup` (or `stick_2_bringup`, ...
 |-------------|-----------|---------------|
 | `gps` | Full GPS stack (driver + SMARC + TF + NTRIP) | always |
 | `foxglove` | Foxglove WebSocket bridge (`ws://localhost:8765`) | always |
-| `waraps` | WARAPS vehicle agent | always |
-| `mqtt` | MQTT bridge (Level-1 topics only) | always |
+| `waraps` | `wasp_bt` (level 2). `ENABLE_WARAPS_COMMANDS=false` is the sensor-only agent | always |
+| `mqtt` | MQTT bridge. Default config includes `exec/command` | always |
 | `pvptu` | Sound velocity sensor driver → `/<robot>/smarc/sound_velocity` (Float64) | **sensor stick** (default 3) |
 | `sound_vel` | Relays `smarc/sound_velocity` → WARAPS | **sensor stick** (default 3) |
 | `succorfish` | `succorfish_driver` on `/dev/ttyACM0` @ 115200 (Teensy OWTT link) | always |
 | `serial_ping` | OWTT node: `owtt_leader` (sticks 1–2) or `owtt_follower` (sticks 3–4) | always |
-| `spare` | Empty | always |
+| `acoustic_actions` | Acoustic WARA-PS tasks (`acoustic_abort`, start/stop telemetry, enough). Was `spare` when commands are off | when OWTT is on |
 
 Detach from tmux: `Ctrl-b d`  
 Reattach: `tmux attach -t stick_1_bringup`
@@ -198,6 +198,7 @@ ros2 run ublox_stick_bringup stick_bringup.sh 3   # on stick 3, etc.
 
 ```bash
 ENABLE_OWTT=true                 # false = GPS/WARAPS only, no acoustics
+ENABLE_WARAPS_COMMANDS=true      # false = level-1 sensor agent, no acoustic actions
 BROADCAST_INTERVAL_S=auto        # 4 for modem 001, 2 for modem 002 (PPS epochs 1-4)
 LISTEN_FOR_MODEM_ID=auto         # 001→000 (first), 002→001 (waits)
 OWTT_WORLD_FRAME=utm             # TF frame for modem lever arm

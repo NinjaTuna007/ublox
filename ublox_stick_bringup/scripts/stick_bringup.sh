@@ -26,7 +26,18 @@ GPS_BACKEND="${GPS_BACKEND:-serial_ubx}"
 SERIAL_BAUD="${SERIAL_BAUD:-115200}"
 ENABLE_NTRIP="${ENABLE_NTRIP:-true}"
 DEVICE_SERIAL_STRING="${DEVICE_SERIAL_STRING:-}"
-WARAPS_CONFIG="${WARAPS_CONFIG:-${PKG_SHARE}/config/waraps_level1.yaml}"
+# Level 2 by default: wasp_bt, exec/command, and the acoustic action servers.
+# ENABLE_WARAPS_COMMANDS=false keeps the sensor-only agent and waraps_level1.yaml.
+ENABLE_WARAPS_COMMANDS="${ENABLE_WARAPS_COMMANDS:-true}"
+if [ -z "${WARAPS_CONFIG:-}" ]; then
+    if [ "$ENABLE_WARAPS_COMMANDS" = "true" ]; then
+        WARAPS_CONFIG="${PKG_SHARE}/config/waraps_commands.yaml"
+    else
+        WARAPS_CONFIG="${PKG_SHARE}/config/waraps_level1.yaml"
+    fi
+fi
+BEACON_NAME="${BEACON_NAME:-lolo}"
+BEACON_MODEM_ID="${BEACON_MODEM_ID:-007}"
 # Opt-in DDS isolation (default OFF). When 1/true: ROS_LOCALHOST_ONLY=1 and
 # ROS_DOMAIN_ID=<stick number> inside the tmux session only. Ambient shell
 # ROS_LOCALHOST_ONLY / ROS_DOMAIN_ID are ignored unless this flag is set.
@@ -235,9 +246,15 @@ tmux new-window -t "$SESSION:1" -n 'foxglove'
 tmux select-window -t "$SESSION:1"
 tmux send-keys "${DDS_ENV_PREFIX}ros2 launch foxglove_bridge foxglove_bridge_launch.xml port:=$FOXGLOVE_PORT" C-m
 
+if [ "$ENABLE_WARAPS_COMMANDS" = "true" ]; then
+    WARAPS_AGENT_CMD="ros2 launch wasp_bt wasp_bt.launch robot_name:=$ROBOT_NAME agent_type:=$AGENT_TYPE pulse_rate:=$PULSE_RATE use_sim_time:=$USE_SIM_TIME"
+else
+    WARAPS_AGENT_CMD="ros2 launch wasp_bt wasp_mqtt_agent.launch robot_name:=$ROBOT_NAME agent_type:=$AGENT_TYPE pulse_rate:=$PULSE_RATE use_sim_time:=$USE_SIM_TIME"
+fi
+
 tmux new-window -t "$SESSION:2" -n 'waraps'
 tmux select-window -t "$SESSION:2"
-tmux send-keys "${DDS_ENV_PREFIX}PYTHONNOUSERSITE=1 ros2 launch wasp_bt wasp_mqtt_agent.launch robot_name:=$ROBOT_NAME agent_type:=$AGENT_TYPE pulse_rate:=$PULSE_RATE use_sim_time:=$USE_SIM_TIME" C-m
+tmux send-keys "${DDS_ENV_PREFIX}PYTHONNOUSERSITE=1 $WARAPS_AGENT_CMD" C-m
 
 tmux new-window -t "$SESSION:3" -n 'mqtt'
 tmux select-window -t "$SESSION:3"
@@ -279,6 +296,7 @@ if [ "$HAS_SVS_SENSOR" = "true" ]; then
     SUCCORFISH_WIN=6
     ACOUSTIC_CMD_WIN=7
     SERIAL_PING_WIN=8
+    SPARE_WIN=9
 else
     tmux new-window -t "$SESSION:4" -n 'succorfish'
     tmux new-window -t "$SESSION:5" -n 'acoustic_cmd'
@@ -287,6 +305,7 @@ else
     SUCCORFISH_WIN=4
     ACOUSTIC_CMD_WIN=5
     SERIAL_PING_WIN=6
+    SPARE_WIN=7
 fi
 
 if [ "$ENABLE_OWTT" = "true" ]; then
@@ -296,6 +315,11 @@ if [ "$ENABLE_OWTT" = "true" ]; then
     tmux send-keys "${DDS_ENV_PREFIX}$ACOUSTIC_CMD" C-m
     tmux select-window -t "$SESSION:$SERIAL_PING_WIN"
     tmux send-keys "${DDS_ENV_PREFIX}$SERIAL_PING_CMD" C-m
+    if [ "$ENABLE_WARAPS_COMMANDS" = "true" ]; then
+        tmux rename-window -t "$SESSION:$SPARE_WIN" 'acoustic_actions'
+        tmux select-window -t "$SESSION:$SPARE_WIN"
+        tmux send-keys "${DDS_ENV_PREFIX}ros2 launch serial_ping_pkg acoustic_actions.launch robot_name:=$ROBOT_NAME beacon_name:=$BEACON_NAME beacon_modem_id:=$BEACON_MODEM_ID" C-m
+    fi
 fi
 
 tmux select-window -t "$SESSION:0"
