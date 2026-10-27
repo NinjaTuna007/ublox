@@ -1,0 +1,56 @@
+# Stick seafaring RTK rover over the Teensy UART1 bridge.
+# Same as x20p_stick_sea_rover.toml except the keys whose CFG-VALGET
+# batch never returns on that bridge. UART1 outputs are set by
+# stick_gps_stack.launch.py. Direct USB keeps the other file.
+
+[metadata]
+device_family = "X20P"
+description = "Stick seafaring RTK rover, UART1 via Teensy"
+version = "1.0"
+
+[parameters]
+include = [
+    "CFG_NAVSPG_DYNMODEL",
+    "CFG_NAVSPG_FIXMODE",
+    "CFG_NAVHPG_DGNSSMODE",
+    "CFG_RATE_MEAS",
+    "CFG_RATE_NAV",
+    "CFG_RATE_TIMEREF",
+    "CFG_SIGNAL_GPS_ENA",
+    "CFG_SIGNAL_GPS_L1CA_ENA",
+    "CFG_SIGNAL_GPS_L2C_ENA",
+    "CFG_SIGNAL_GPS_L5_ENA",
+    "CFG_SIGNAL_GAL_ENA",
+    "CFG_SIGNAL_GAL_E1_ENA",
+    "CFG_SIGNAL_GAL_E5B_ENA",
+    "CFG_SIGNAL_GAL_E6_ENA",
+    "CFG_SIGNAL_BDS_ENA",
+    "CFG_SIGNAL_BDS_B1_ENA",
+    "CFG_SIGNAL_BDS_B2_ENA",
+    "CFG_SIGNAL_BDS_B2A_ENA",
+    "CFG_SIGNAL_BDS_B3_ENA",
+    "CFG_SIGNAL_GLO_ENA",
+    "CFG_SIGNAL_GLO_L1_ENA",
+    "CFG_SIGNAL_GLO_L2_ENA",
+    "CFG_SIGNAL_QZSS_ENA",
+    "CFG_SIGNAL_QZSS_L1CA_ENA",
+    "CFG_SIGNAL_QZSS_L1CB_ENA",
+    "CFG_SIGNAL_QZSS_L1S_ENA",
+    "CFG_SIGNAL_QZSS_L2C_ENA",
+    "CFG_SIGNAL_QZSS_L5_ENA",
+    "CFG_SIGNAL_SBAS_ENA",
+    "CFG_SIGNAL_SBAS_L1CA_ENA",
+    "CFG_USBINPROT_RTCM3X",
+    "CFG_USBINPROT_UBX",
+    "CFG_USBOUTPROT_UBX",
+    "CFG_USBOUTPROT_NMEA",
+    "CFG_UART1INPROT_UBX",
+    "CFG_UART1INPROT_RTCM3X",
+    "CFG_UART1OUTPROT_UBX",
+    "CFG_MSGOUT_UBX_NAV_HPPOSLLH_UART1",
+    "CFG_MSGOUT_UBX_NAV_STATUS_UART1",
+    "CFG_MSGOUT_UBX_NAV_COV_UART1",
+    "CFG_MSGOUT_UBX_NAV_VELNED_UART1",
+    "CFG_MSGOUT_UBX_NAV_TIMEUTC_UART1",
+    "CFG_MSGOUT_UBX_RXM_COR_UART1",
+]

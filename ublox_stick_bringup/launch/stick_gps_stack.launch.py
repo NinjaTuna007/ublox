@@ -23,6 +23,14 @@ def _launch_setup(context, *args, **kwargs):
     serial_baud = LaunchConfiguration('serial_baud').perform(context)
     log_level = LaunchConfiguration('log_level').perform(context)
     ubx_config_file = LaunchConfiguration('ubx_config_file').perform(context)
+    if gps_backend == 'serial_ubx':
+        pkg_dgnss = get_package_share_directory('ublox_dgnss')
+        default_ubx_config = os.path.join(
+            pkg_dgnss, 'config', 'x20p_stick_sea_rover.toml')
+        uart_ubx_config = os.path.join(
+            pkg_dgnss, 'config', 'x20p_stick_sea_rover_uart.toml')
+        if ubx_config_file == default_ubx_config and os.path.isfile(uart_ubx_config):
+            ubx_config_file = uart_ubx_config
     modem_z_offset = float(LaunchConfiguration('modem_z_offset').perform(context))
     enable_ntrip = LaunchConfiguration('enable_ntrip').perform(context).lower() in (
         '1', 'true', 'yes', 'on',
