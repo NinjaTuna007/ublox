@@ -10,7 +10,7 @@ Known-good Dual Serial map (after firmware is flashed):
 | `if00` | `…-if00` → usually `/dev/ttyACM0` | LoLo / host protocol @ 115200 |
 | `if02` | `…-if02` → usually `/dev/ttyACM1` | Transparent GNSS bridge (UBX/NMEA/RTCM) |
 
-Firmware repo: `~/Arduino/succor-sketches/owtt_stick_v1`  
+Firmware repo: `~/Arduino/succor-sketches/owtt_teensy`  
 ROS bringup: `ros2 run ublox_stick_bringup stick_bringup.sh <N>`
 
 ---
@@ -20,7 +20,7 @@ ROS bringup: `ros2 run ublox_stick_bringup stick_bringup.sh <N>`
 - [ ] Operator in `dialout` (`groups | grep dialout`)
 - [ ] Workspace built / sourced: `source ~/colcon_ws/install/setup.bash`
 - [ ] `rtk_credentials.env` exists (NTRIP users/passwords). **Do not commit it.**
-- [ ] Latest `owtt_stick_v1` sketch available (GNSS opens at **38400**, RAM-bumps to **921600**)
+- [ ] Latest `owtt_teensy` sketch available (GNSS opens at **38400**, RAM-bumps to **921600**)
 - [ ] Prefer **one** Stick box on USB while flashing / first probe (avoids ACM mix-ups)
 
 **Sandbox note (AI agents):** never conclude a `/dev/ttyACM*` or `by-id` path is missing from a sandboxed `ls`. Re-check with full host permissions (`required_permissions: ["all"]`).
@@ -60,11 +60,11 @@ tmux kill-session -t stick_N_bringup   # or: tmux kill-server
 
 ---
 
-## 3. Flash Teensy firmware (`owtt_stick_v1`)
+## 3. Flash Teensy firmware (`owtt_teensy`)
 
 ```bash
 cd ~/Arduino/succor-sketches
-arduino-cli compile --fqbn teensy:avr:teensy41:usb=serial2 owtt_stick_v1
+arduino-cli compile --fqbn teensy:avr:teensy41:usb=serial2 owtt_teensy
 
 # HalfKay reboot (replace SERIAL)
 python3 - <<'PY'
@@ -75,7 +75,7 @@ time.sleep(2)
 PY
 
 arduino-cli board list   # note the usb… teensy upload path
-cd owtt_stick_v1
+cd owtt_teensy
 arduino-cli upload --fqbn teensy:avr:teensy41:usb=serial2 --port <UPLOAD_PORT> .
 
 ls /dev/serial/by-id/ | grep Teensy
@@ -199,7 +199,7 @@ Stick roles (default):
 
 1. Enumerate Dual Serial `by-id`; note USB serial; free ports.  
 2. Kill conflicting tmux.  
-3. Compile + HalfKay + upload `owtt_stick_v1` (`usb=serial2`).  
+3. Compile + HalfKay + upload `owtt_teensy` (`usb=serial2`).  
 4. `$ZGNSSDEBUG=1` → expect `uart_baud=921600`, rising `ubx_ok`/`nmea`.  
 5. Wait for `PPS_LOCKED` + `utc_valid=1` before OWTT claims.  
 6. Pin serial if multi-box; `SKIP_ATTACH=1 stick_bringup.sh <N>`.  

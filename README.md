@@ -79,7 +79,7 @@ ros2 run ublox_stick_bringup install_ublox_udev.sh
 # Unplug/replug the GPS USB cable afterwards
 ```
 
-**3. Teensy firmware** (Stick hardware): flash **`owtt_stick_v1`** from `succor-sketches` with Dual Serial (`teensy:avr:teensy41:usb=serial2`). The sketch opens X20P UART1 at **38400**, then RAM-bumps to **921600**, and bridges UBX/NMEA/RTCM on `SerialUSB1` (`…-if02`). Without this firmware, `serial_ubx` will not work.
+**3. Teensy firmware** (Stick hardware): flash **`owtt_teensy`** from `succor-sketches` with Dual Serial (`teensy:avr:teensy41:usb=serial2`). The sketch opens X20P UART1 at **38400**, then RAM-bumps to **921600**, and bridges UBX/NMEA/RTCM on `SerialUSB1` (`…-if02`). Without this firmware, `serial_ubx` will not work.
 
 **New PCB / new box drill:** see [`ublox_stick_bringup/docs/NEW_BOX_BRINGUP.md`](ublox_stick_bringup/docs/NEW_BOX_BRINGUP.md) (enumerate → flash → `$ZGNSSDEBUG` probe → ROS).
 
@@ -215,7 +215,7 @@ DDS_ISOLATE=0                    # 1 = opt-in hard DDS split (see below); defaul
 
 **Healthy receiver logs:** `$Y003R` → `#B001...` + `#I<delta_us>` lines → `/stick_3/owtt/stick_1/distance` publishing.
 
-Requires `serial_ping_pkg` + `succorfish_driver` built in the workspace and the **OWTT_Modem_LOLO_ver3** Teensy sketch.
+Requires `serial_ping_pkg` + `succorfish_driver` built in the workspace and the **owtt_teensy** Teensy firmware.
 
 #### One box per computer (sticks 1 and 2) — zero config
 
@@ -258,7 +258,7 @@ IGNORE_PPS_AFTER_S=600 FOXGLOVE_PORT=8766 \
   ros2 run ublox_stick_bringup stick_bringup.sh 4   # 10 min PPS discipline, then free-run
 ```
 
-Requires the updated **OWTT_Modem_LOLO_ver3** sketch on stick 04's Teensy (older firmware replies `#IGNOREPPSAFTER,ERROR`-style garbage/ignores the command). To observe from the host:
+Requires **owtt_teensy** on stick 04's Teensy (older firmware replies `#IGNOREPPSAFTER,ERROR`-style garbage/ignores the command). To observe from the host:
 
 - Send `$ZIGNOREPPSAFTER?` on the LoLo port — replies `#IGNOREPPSAFTER,<n>`.
 - Send `$ZUTC?` — replies `PPS_LOCKED` → `HOLDOVER` once the deadline passes.
