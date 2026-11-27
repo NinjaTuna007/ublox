@@ -192,7 +192,7 @@ ros2 run ublox_stick_bringup stick_bringup.sh 3   # on stick 3, etc.
 
 - `succorfish` window: `succorfish_driver` owns the Teensy LoLo protocol port @ 115200 and bridges it to `succorfish/tx` / `succorfish/rx`. Ports are resolved via `/dev/serial/by-id/` symlinks, so `/dev/ttyACM*` renumbering after replug/flash does not break bringup.
 - `serial_ping` window on broadcasters: `owtt_leader_node` sends `$Y001T0004s` (stick 1) / `$Y002T0012s` (stick 2), waits for `#A00N` ack, then pushes GPS (`$G<lat>,<lon>` with modem lever arm applied via TF) every 1 s; the Teensy broadcasts acoustically on the PPS epoch schedule. Combined airtime: one frame every 2 s, alternating 001/002.
-- `serial_ping` window on receivers: `owtt_follower_node` sends `$Y00NR`, parses `#B`/`#I` frames, and publishes each broadcaster's position on `/<follower>/owtt/<leader>/smarc/latlon` plus range on `/<follower>/owtt/<leader>/distance` (leaders default to `stick_1`/`stick_2` ↔ modems `001`/`002`).
+- `serial_ping` window on receivers: `owtt_follower_node` sends `$Y00NR`, parses `#B`/`#I` frames, and publishes each broadcaster's position on `/<follower>/owtt/m<modem_id>/latlon` plus range on `/<follower>/owtt/m<modem_id>/range` (the modem id comes from the broadcast, e.g. `m001`).
 
 **Tuning (env vars, defaults shown):**
 
@@ -213,7 +213,7 @@ DDS_ISOLATE=0                    # 1 = opt-in hard DDS split (see below); defaul
 
 **Healthy broadcaster logs:** `Registered shutdown command '$Y001W'` (succorfish), then `$Y001T0004s` → `config confirmed: #A001` → `-> Teensy: '$G59.34...,18.07...'` every second (serial_ping).
 
-**Healthy receiver logs:** `$Y003R` → `#B001...` + `#I<delta_us>` lines → `/stick_3/owtt/stick_1/distance` publishing.
+**Healthy receiver logs:** `$Y003R` → `#B001...` + `#I<delta_us>` lines → `/stick_3/owtt/m001/range` publishing.
 
 Requires `serial_ping_pkg` + `succorfish_driver` built in the workspace and the **owtt_teensy** Teensy firmware.
 
@@ -268,7 +268,7 @@ So the field comparison is: stick 03's ranges stamped `P` (GPS-disciplined epoch
 
 #### Sound velocity (one sensor, all receivers)
 
-The Valeport ultraSV (`pvptu_driver`) lives on a single stick (default: **stick 3**, `HAS_SVS_SENSOR`). It publishes measured sound speed as `std_msgs/Float64` on `/<robot>/smarc/sound_velocity`; the `sound_vel` window additionally relays it to WARAPS for the cloud. Because sticks 3 and 4 share a computer (one ROS graph), **both followers read that same topic directly** — no MQTT, no republisher — via `SVS_SOURCE_ROBOT` (default `stick_3`). The follower's sound-velocity mapping is selected by `robot_name`: `lolo` keeps the legacy `svs_interfaces/msg/SVS` on `/lolo/sensors/svs`; anything else expects the plain Float64 on `/<robot_name>/smarc/sound_velocity`. If the topic is silent, the follower falls back to 1500 m/s.
+The Valeport ultraSV (`pvptu_driver`) lives on a single stick (default: **stick 3**, `HAS_SVS_SENSOR`). It publishes measured sound speed as `std_msgs/Float64` on `/<robot>/smarc/sound_velocity`; the `sound_vel` window additionally relays it to WARAPS for the cloud. Because sticks 3 and 4 share a computer (one ROS graph), **both followers read that same topic directly** — no MQTT, no republisher — via `SVS_SOURCE_ROBOT` (default `stick_3`), which the bringup passes to the follower as `sound_velocity_robot`. The follower reads Float64 `smarc/sound_velocity`, remapped to that robot's. If the topic is silent, the follower falls back to 1500 m/s.
 
 ### GPS stack only (no WARAPS / MQTT)
 
