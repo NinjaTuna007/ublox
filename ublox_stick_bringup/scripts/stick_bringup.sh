@@ -47,7 +47,6 @@ DDS_ISOLATE="${DDS_ISOLATE:-0}"
 # Sticks 1-2 are broadcasters (owtt_leader), sticks 3-4 are receivers (owtt_follower).
 ENABLE_OWTT="${ENABLE_OWTT:-true}"
 OWTT_ROLE="${OWTT_ROLE:-auto}"
-OWTT_WORLD_FRAME="${OWTT_WORLD_FRAME:-utm}"
 # How often the leader pushes a fresh DCCL Pose ($K) to the Teensy. Synced to
 # the 40 Hz TF publisher by default; set 0.02 for 50 Hz.
 GPS_SEND_PERIOD_S="${GPS_SEND_PERIOD_S:-0.025}"
@@ -272,7 +271,7 @@ if [ "$ENABLE_OWTT" = "true" ]; then
     # namespace to robot_name, so they share /<robot>/succorfish/* automatically.
     SUCCORFISH_CMD="ros2 launch succorfish_driver succorfish_driver.launch profile:=teensy serial_port:=$LOLO_PORT namespace:=$ROBOT_NAME"
     if [ "$OWTT_ROLE" = "leader" ]; then
-        SERIAL_PING_CMD="ros2 launch serial_ping_pkg owtt_leader_node.launch own_modem_id:=$MODEM_ID listen_for_modem_id:=$LISTEN_FOR_MODEM_ID broadcast_interval_s:=$BROADCAST_INTERVAL_S robot_name:=$ROBOT_NAME world_frame:=$OWTT_WORLD_FRAME send_period_s:=$GPS_SEND_PERIOD_S payload_ttl_epochs:=$PAYLOAD_TTL_EPOCHS max_position_age_s:=$MAX_POSITION_AGE_S"
+        SERIAL_PING_CMD="ros2 launch serial_ping_pkg owtt_leader_node.launch own_modem_id:=$MODEM_ID listen_for_modem_id:=$LISTEN_FOR_MODEM_ID broadcast_interval_s:=$BROADCAST_INTERVAL_S robot_name:=$ROBOT_NAME send_period_s:=$GPS_SEND_PERIOD_S payload_ttl_epochs:=$PAYLOAD_TTL_EPOCHS max_position_age_s:=$MAX_POSITION_AGE_S"
     else
         SERIAL_PING_CMD="ros2 launch serial_ping_pkg owtt_follower_node.launch own_modem_id:=$MODEM_ID leader1_name:=$LEADER1_NAME leader1_modem_id:=$LEADER1_MODEM_ID leader2_name:=$LEADER2_NAME leader2_modem_id:=$LEADER2_MODEM_ID ignore_pps_after_s:=$IGNORE_PPS_AFTER_S robot_name:=$ROBOT_NAME sound_velocity_robot:=$SVS_SOURCE_ROBOT"
     fi

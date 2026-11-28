@@ -201,7 +201,6 @@ ENABLE_OWTT=true                 # false = GPS/WARAPS only, no acoustics
 ENABLE_WARAPS_COMMANDS=true      # false = level-1 sensor agent, no acoustic actions
 BROADCAST_INTERVAL_S=auto        # 4 for modem 001, 2 for modem 002 (PPS epochs 1-4)
 LISTEN_FOR_MODEM_ID=auto         # 001→000 (first), 002→001 (waits)
-OWTT_WORLD_FRAME=utm             # TF frame for modem lever arm
 OWTT_ROLE=auto                   # leader|follower override
 IGNORE_PPS_AFTER_S=0             # holdover experiment: ignore PPS after N s (stick 4 only)
 HAS_SVS_SENSOR=auto              # true on stick 3, false elsewhere (pvptu + sound_vel windows)

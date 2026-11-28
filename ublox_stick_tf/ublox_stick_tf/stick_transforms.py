@@ -4,6 +4,7 @@
 import math
 
 import numpy as np
+from serial_ping_interfaces.msg import Links
 from transforms3d.euler import euler2quat
 
 
@@ -26,8 +27,8 @@ def utm_zone_frame_id(zone_number, zone_letter):
 
 
 def modem_frame_id(frame_prefix):
-    """TF frame for the acoustic modem."""
-    return '{}/modem_link'.format(frame_prefix)
+    """TF frame for the acoustic modem, named by serial_ping_interfaces Links so the OWTT nodes find it."""
+    return f'{frame_prefix}/{Links.MODEM_LINK}'
 
 
 def yaw_to_quat_xyzw(yaw_rad):
