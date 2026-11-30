@@ -216,7 +216,13 @@ else
     REALSIM=real
 fi
 
-tmux -2 new-session -d -s "$SESSION" -n 'gps'
+# Every tmux call below names $SESSION. Untargeted, tmux types into whichever
+# session or pane it thinks is current, which is often another one.
+if tmux has-session -t "=$SESSION" 2>/dev/null; then
+    echo "ERROR: tmux session $SESSION already exists; stop it before starting another bringup." >&2
+    exit 1
+fi
+tmux -2 new-session -d -s "$SESSION" -n 'gps' || exit 1
 # DDS isolation is opt-in only (DDS_ISOLATE=1). Default: strip any ambient
 # ROS_LOCALHOST_ONLY / ROS_DOMAIN_ID so sticks share one discovery graph.
 # Prefix is applied on every send-keys because the first pane shell already
@@ -234,7 +240,6 @@ case "${DDS_ISOLATE,,}" in
         DDS_ENV_PREFIX="unset ROS_LOCALHOST_ONLY ROS_DOMAIN_ID; "
         ;;
 esac
-tmux select-window -t "$SESSION:0"
 GPS_LAUNCH_ARGS="robot_name:=$ROBOT_NAME gps_backend:=$GPS_BACKEND serial_port:=$SERIAL_PORT serial_baud:=$SERIAL_BAUD enable_ntrip:=$ENABLE_NTRIP"
 if [ -n "$DEVICE_SERIAL_STRING" ]; then
     GPS_LAUNCH_ARGS="$GPS_LAUNCH_ARGS device_serial_string:=$DEVICE_SERIAL_STRING"
@@ -243,29 +248,26 @@ GPS_LAUNCH_ARGS="$GPS_LAUNCH_ARGS username:=$NTRIP_USERNAME password:=$NTRIP_PAS
 # User-site NumPy 2 shadows Ubuntu's 1.26 and breaks distro transforms3d
 # (np.maximum_sctype). The GPS stack stays on the distro packages. The OWTT
 # leader window still sees the user site, which is where protobuf 4.25 lives.
-tmux send-keys "${DDS_ENV_PREFIX}PYTHONNOUSERSITE=1 ros2 launch ublox_stick_bringup stick_gps_stack.launch.py $GPS_LAUNCH_ARGS" C-m
+tmux send-keys -t "$SESSION:0" "${DDS_ENV_PREFIX}PYTHONNOUSERSITE=1 ros2 launch ublox_stick_bringup stick_gps_stack.launch.py $GPS_LAUNCH_ARGS" C-m
 
 tmux new-window -t "$SESSION:1" -n 'foxglove'
-tmux select-window -t "$SESSION:1"
-tmux send-keys "${DDS_ENV_PREFIX}ros2 launch foxglove_bridge foxglove_bridge_launch.xml port:=$FOXGLOVE_PORT" C-m
+tmux send-keys -t "$SESSION:1" "${DDS_ENV_PREFIX}ros2 launch foxglove_bridge foxglove_bridge_launch.xml port:=$FOXGLOVE_PORT" C-m
 
 # waraps_vehicle is level 1: heartbeat and sensors. waraps_officer adds level 2:
 # it answers exec/command and runs each task on the action server of that name.
 VEHICLE_CMD="ros2 launch waraps_officer waraps_vehicle.launch robot_name:=$ROBOT_NAME agent_type:=$AGENT_TYPE pulse_rate:=$PULSE_RATE use_sim_time:=$USE_SIM_TIME"
 OFFICER_CMD="ros2 launch waraps_officer waraps_officer.launch robot_name:=$ROBOT_NAME pulse_rate:=$PULSE_RATE use_sim_time:=$USE_SIM_TIME"
 
-tmux new-window -t "$SESSION:2" -n 'waraps'
-tmux select-window -t "$SESSION:2"
-tmux send-keys "${DDS_ENV_PREFIX}PYTHONNOUSERSITE=1 $VEHICLE_CMD" C-m
+VEHICLE_PANE=$(tmux new-window -t "$SESSION:2" -n 'waraps' -P -F '#{pane_id}')
+tmux send-keys -t "$VEHICLE_PANE" "${DDS_ENV_PREFIX}PYTHONNOUSERSITE=1 $VEHICLE_CMD" C-m
 if [ "$TAKES_WARAPS_TASKS" = "true" ]; then
     # Second pane of the same window, so the window numbers below stay put.
-    OFFICER_PANE=$(tmux split-window -v -t "$SESSION:2" -P -F '#{pane_id}')
+    OFFICER_PANE=$(tmux split-window -v -t "$VEHICLE_PANE" -P -F '#{pane_id}')
     tmux send-keys -t "$OFFICER_PANE" "${DDS_ENV_PREFIX}PYTHONNOUSERSITE=1 $OFFICER_CMD" C-m
 fi
 
 tmux new-window -t "$SESSION:3" -n 'mqtt'
-tmux select-window -t "$SESSION:3"
-tmux send-keys "${DDS_ENV_PREFIX}ros2 launch str_json_mqtt_bridge waraps_bridge.launch broker_addr:=$BROKER_ADDR broker_port:=$BROKER_PORT robot_name:=$ROBOT_NAME domain:=$DOMAIN realsim:=$REALSIM use_sim_time:=$USE_SIM_TIME context:=$CONTEXT mqtt_params_file:=$WARAPS_CONFIG" C-m
+tmux send-keys -t "$SESSION:3" "${DDS_ENV_PREFIX}ros2 launch str_json_mqtt_bridge waraps_bridge.launch broker_addr:=$BROKER_ADDR broker_port:=$BROKER_PORT robot_name:=$ROBOT_NAME domain:=$DOMAIN realsim:=$REALSIM use_sim_time:=$USE_SIM_TIME context:=$CONTEXT mqtt_params_file:=$WARAPS_CONFIG" C-m
 
 if [ "$ENABLE_OWTT" = "true" ]; then
     if [ "$OWTT_ROLE" = "auto" ]; then
@@ -289,12 +291,10 @@ fi
 
 if [ "$HAS_SVS_SENSOR" = "true" ]; then
     tmux new-window -t "$SESSION:4" -n 'pvptu'
-    tmux select-window -t "$SESSION:4"
-    tmux send-keys "${DDS_ENV_PREFIX}ros2 launch pvptu_driver pvptu_driver.launch.py robot_name:=$ROBOT_NAME topic:=smarc/sound_velocity" C-m
+    tmux send-keys -t "$SESSION:4" "${DDS_ENV_PREFIX}ros2 launch pvptu_driver pvptu_driver.launch.py robot_name:=$ROBOT_NAME topic:=smarc/sound_velocity" C-m
 
     tmux new-window -t "$SESSION:5" -n 'sound_vel'
-    tmux select-window -t "$SESSION:5"
-    tmux send-keys "${DDS_ENV_PREFIX}ros2 launch ublox_stick_bringup sound_velocity_relay.launch.py robot_name:=$ROBOT_NAME input_topic:=smarc/sound_velocity" C-m
+    tmux send-keys -t "$SESSION:5" "${DDS_ENV_PREFIX}ros2 launch ublox_stick_bringup sound_velocity_relay.launch.py robot_name:=$ROBOT_NAME input_topic:=smarc/sound_velocity" C-m
 
     tmux new-window -t "$SESSION:6" -n 'succorfish'
     tmux new-window -t "$SESSION:7" -n 'acoustic_cmd'
@@ -316,16 +316,12 @@ else
 fi
 
 if [ "$ENABLE_OWTT" = "true" ]; then
-    tmux select-window -t "$SESSION:$SUCCORFISH_WIN"
-    tmux send-keys "${DDS_ENV_PREFIX}$SUCCORFISH_CMD" C-m
-    tmux select-window -t "$SESSION:$ACOUSTIC_CMD_WIN"
-    tmux send-keys "${DDS_ENV_PREFIX}$ACOUSTIC_CMD" C-m
-    tmux select-window -t "$SESSION:$SERIAL_PING_WIN"
-    tmux send-keys "${DDS_ENV_PREFIX}$SERIAL_PING_CMD" C-m
+    tmux send-keys -t "$SESSION:$SUCCORFISH_WIN" "${DDS_ENV_PREFIX}$SUCCORFISH_CMD" C-m
+    tmux send-keys -t "$SESSION:$ACOUSTIC_CMD_WIN" "${DDS_ENV_PREFIX}$ACOUSTIC_CMD" C-m
+    tmux send-keys -t "$SESSION:$SERIAL_PING_WIN" "${DDS_ENV_PREFIX}$SERIAL_PING_CMD" C-m
     if [ "$TAKES_WARAPS_TASKS" = "true" ]; then
         tmux rename-window -t "$SESSION:$SPARE_WIN" 'acoustic_actions'
-        tmux select-window -t "$SESSION:$SPARE_WIN"
-        tmux send-keys "${DDS_ENV_PREFIX}ros2 launch serial_ping_pkg acoustic_actions.launch robot_name:=$ROBOT_NAME beacon_name:=$BEACON_NAME beacon_modem_id:=$BEACON_MODEM_ID" C-m
+        tmux send-keys -t "$SESSION:$SPARE_WIN" "${DDS_ENV_PREFIX}ros2 launch serial_ping_pkg acoustic_actions.launch robot_name:=$ROBOT_NAME beacon_name:=$BEACON_NAME beacon_modem_id:=$BEACON_MODEM_ID" C-m
     fi
 fi
 
