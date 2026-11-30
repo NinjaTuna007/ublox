@@ -57,10 +57,6 @@ GPS_SEND_PERIOD_S="${GPS_SEND_PERIOD_S:-0.025}"
 #                        latlon_topic) has been silent this long (default 5 s).
 PAYLOAD_TTL_EPOCHS="${PAYLOAD_TTL_EPOCHS:-1}"
 MAX_POSITION_AGE_S="${MAX_POSITION_AGE_S:-5.0}"
-LEADER1_NAME="${LEADER1_NAME:-stick_1}"
-LEADER1_MODEM_ID="${LEADER1_MODEM_ID:-001}"
-LEADER2_NAME="${LEADER2_NAME:-stick_2}"
-LEADER2_MODEM_ID="${LEADER2_MODEM_ID:-002}"
 SVS_SOURCE_ROBOT="${SVS_SOURCE_ROBOT:-stick_3}"
 
 if [ ! -f "$ENV_FILE" ]; then
@@ -273,7 +269,7 @@ if [ "$ENABLE_OWTT" = "true" ]; then
     if [ "$OWTT_ROLE" = "leader" ]; then
         SERIAL_PING_CMD="ros2 launch serial_ping_pkg owtt_leader_node.launch own_modem_id:=$MODEM_ID listen_for_modem_id:=$LISTEN_FOR_MODEM_ID broadcast_interval_s:=$BROADCAST_INTERVAL_S robot_name:=$ROBOT_NAME send_period_s:=$GPS_SEND_PERIOD_S payload_ttl_epochs:=$PAYLOAD_TTL_EPOCHS max_position_age_s:=$MAX_POSITION_AGE_S"
     else
-        SERIAL_PING_CMD="ros2 launch serial_ping_pkg owtt_follower_node.launch own_modem_id:=$MODEM_ID leader1_name:=$LEADER1_NAME leader1_modem_id:=$LEADER1_MODEM_ID leader2_name:=$LEADER2_NAME leader2_modem_id:=$LEADER2_MODEM_ID ignore_pps_after_s:=$IGNORE_PPS_AFTER_S robot_name:=$ROBOT_NAME sound_velocity_robot:=$SVS_SOURCE_ROBOT"
+        SERIAL_PING_CMD="ros2 launch serial_ping_pkg owtt_follower_node.launch own_modem_id:=$MODEM_ID ignore_pps_after_s:=$IGNORE_PPS_AFTER_S robot_name:=$ROBOT_NAME sound_velocity_robot:=$SVS_SOURCE_ROBOT"
     fi
     # Own window. Ctrl-C in serial_ping must not take the abort service down.
     ACOUSTIC_CMD="ros2 launch serial_ping_pkg acoustic_cmd.launch robot_name:=$ROBOT_NAME own_modem_id:=$MODEM_ID"

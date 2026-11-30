@@ -205,8 +205,6 @@ OWTT_ROLE=auto                   # leader|follower override
 IGNORE_PPS_AFTER_S=0             # holdover experiment: ignore PPS after N s (stick 4 only)
 HAS_SVS_SENSOR=auto              # true on stick 3, false elsewhere (pvptu + sound_vel windows)
 SVS_SOURCE_ROBOT=stick_3         # which robot's /smarc/sound_velocity the follower reads
-LEADER1_NAME=stick_1 LEADER1_MODEM_ID=001
-LEADER2_NAME=stick_2 LEADER2_MODEM_ID=002
 DDS_ISOLATE=0                    # 1 = opt-in hard DDS split (see below); default shared graph
 ```
 
