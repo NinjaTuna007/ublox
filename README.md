@@ -200,6 +200,7 @@ ros2 run ublox_stick_bringup stick_bringup.sh 3   # on stick 3, etc.
 ENABLE_OWTT=true                 # false = GPS/WARAPS only, no acoustics
 ENABLE_WARAPS_COMMANDS=true      # false = level-1 sensor agent, no officer, no acoustic actions
 BROADCAST_INTERVAL_S=auto        # 4 for modem 001, 2 for modem 002 (PPS epochs 1-4)
+LEADER_SLOT_INTERVAL_S=2         # how often any leader is on the air (4 with only 001); followers and acoustic_cmd send outside it
 LISTEN_FOR_MODEM_ID=auto         # 001→000 (first), 002→001 (waits)
 OWTT_ROLE=auto                   # leader|follower override
 IGNORE_PPS_AFTER_S=0             # holdover experiment: ignore PPS after N s (stick 4 only)

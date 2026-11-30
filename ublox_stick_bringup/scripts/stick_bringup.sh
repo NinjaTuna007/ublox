@@ -126,6 +126,11 @@ if [ -z "${BROADCAST_INTERVAL_S:-}" ]; then
         BROADCAST_INTERVAL_S=4
     fi
 fi
+# How often any leader is on the air: 001 keys on UTC seconds where
+# sec % 4 == 0 and 002 two seconds after hearing it, so with both leaders up a
+# frame starts every 2 s from UTC offset 0. Set 4 when only 001 runs. The
+# follower and acoustic_cmd send outside these slots.
+LEADER_SLOT_INTERVAL_S="${LEADER_SLOT_INTERVAL_S:-2}"
 # TDMA: broadcaster 001 goes first, 002 waits for 001's epoch.
 LISTEN_FOR_MODEM_ID="${LISTEN_FOR_MODEM_ID:-$([ "$MODEM_ID" = "002" ] && echo "001" || echo "000")}"
 # OCXO holdover experiment: seconds after arming before Teensy ignores PPS
@@ -283,10 +288,11 @@ if [ "$ENABLE_OWTT" = "true" ]; then
     if [ "$OWTT_ROLE" = "leader" ]; then
         SERIAL_PING_CMD="ros2 launch serial_ping_pkg owtt_leader_node.launch own_modem_id:=$MODEM_ID listen_for_modem_id:=$LISTEN_FOR_MODEM_ID broadcast_interval_s:=$BROADCAST_INTERVAL_S robot_name:=$ROBOT_NAME send_period_s:=$GPS_SEND_PERIOD_S payload_ttl_epochs:=$PAYLOAD_TTL_EPOCHS max_position_age_s:=$MAX_POSITION_AGE_S"
     else
-        SERIAL_PING_CMD="ros2 launch serial_ping_pkg owtt_follower_node.launch own_modem_id:=$MODEM_ID ignore_pps_after_s:=$IGNORE_PPS_AFTER_S robot_name:=$ROBOT_NAME sound_velocity_robot:=$SVS_SOURCE_ROBOT"
+        SERIAL_PING_CMD="ros2 launch serial_ping_pkg owtt_follower_node.launch own_modem_id:=$MODEM_ID ignore_pps_after_s:=$IGNORE_PPS_AFTER_S robot_name:=$ROBOT_NAME sound_velocity_robot:=$SVS_SOURCE_ROBOT broadcast_interval_s:=$LEADER_SLOT_INTERVAL_S"
     fi
     # Own window. Ctrl-C in serial_ping must not take the abort service down.
-    ACOUSTIC_CMD="ros2 launch serial_ping_pkg acoustic_cmd.launch robot_name:=$ROBOT_NAME own_modem_id:=$MODEM_ID"
+    # broadcast_offset_s stays at its default, 0: the leaders' slots start on UTC offset 0.
+    ACOUSTIC_CMD="ros2 launch serial_ping_pkg acoustic_cmd.launch robot_name:=$ROBOT_NAME own_modem_id:=$MODEM_ID broadcast_interval_s:=$LEADER_SLOT_INTERVAL_S"
 fi
 
 if [ "$HAS_SVS_SENSOR" = "true" ]; then
