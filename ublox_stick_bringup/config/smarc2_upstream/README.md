@@ -1,10 +1,12 @@
-# Upstream smarc2 PR reference copies
+# Proposed smarc2 changes
 
-This directory mirrors proposed changes for the smarc2 repository:
+`waraps_level1.yaml` here is a `str_json_mqtt_bridge` config for a sensor-only
+agent: it forwards `heartbeat` and `sensor_info` and takes `abort`, with no exec
+or TST topics. The sensors need no entry, because the bridge finds every
+`waraps/sensor/*` topic under the robot as it appears. It is meant for
+`str_json_mqtt_bridge/config/` on smarc2, next to `waraps.yaml`. Once it is
+there, `stick_bringup.sh` can point `WARAPS_CONFIG` at the installed copy
+instead of `ublox_stick_bringup/config/waraps_level1.yaml`.
 
-- Trimmed `waraps_level1.yaml` (Level-1 topics only; no exec/tst/bt)
-- Optional `waraps_vehicle.py` change to include `sound_velocity` in `sensor_info`
-
-Apply these changes in `str_json_mqtt_bridge` and `wasp_bt` on smarc2, then point
-`stick_bringup.sh` at the installed smarc2 config if preferred over the local copy
-in `ublox_stick_bringup/config/waraps_level1.yaml`.
+`sound_velocity` needs no change in smarc2. `waraps_vehicle` lists every
+`waraps/sensor/*` string topic under the robot in `sensor_info`.

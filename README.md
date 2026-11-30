@@ -14,7 +14,7 @@ Plug in the Stick (Teensy + X20P over `/dev/ttyACM1`), run one script, and the s
 2. Pull RTK corrections from SWEPOS over NTRIP
 3. Publish SMARC topics (`latlon`, `speed`, `heading`) with **receiver GPS timestamps**
 4. Publish a TF tree for the antenna and acoustic modem
-5. Start WARAPS Level-1 MQTT reporting (and PVPTU on `stick_1`)
+5. Report to WARA-PS over MQTT and take acoustic tasks from it (and run PVPTU on the sound velocity stick)
 
 For a bench setup with the X20P on **direct USB** (no Teensy), set `GPS_BACKEND=usb` (see [GPS backends](#gps-backends)).
 
@@ -24,10 +24,10 @@ flowchart LR
   DGNSS --> FIX["NavSatFix + UBX msgs"]
   FIX --> SMARC["ublox_stick_smarc"]
   SMARC --> TF["ublox_stick_tf"]
-  SMARC --> WARAPS["wasp_bt agent"]
+  SMARC --> WARAPS["waraps_vehicle + waraps_officer"]
   PVPTU["pvptu sensor stick only"] --> RELAY["sound_velocity_relay"]
   RELAY --> WARAPS
-  WARAPS --> MQTT["waraps_level1 bridge"]
+  WARAPS --> MQTT["str_json_mqtt_bridge"]
 ```
 
 ---
@@ -154,8 +154,8 @@ This opens a **tmux** session named `stick_1_bringup` (or `stick_2_bringup`, ...
 |-------------|-----------|---------------|
 | `gps` | Full GPS stack (driver + SMARC + TF + NTRIP) | always |
 | `foxglove` | Foxglove WebSocket bridge (`ws://localhost:8765`) | always |
-| `waraps` | `wasp_bt` (level 2). `ENABLE_WARAPS_COMMANDS=false` is the sensor-only agent | always |
-| `mqtt` | MQTT bridge. Default config includes `exec/command` | always |
+| `waraps` | Two panes: `waraps_vehicle` (heartbeat and sensors) and `waraps_officer` (runs tasks). With `ENABLE_WARAPS_COMMANDS=false` or `ENABLE_OWTT=false` only `waraps_vehicle` runs | always |
+| `mqtt` | MQTT bridge. Default config includes `exec/command` and `tst/command` | always |
 | `pvptu` | Sound velocity sensor driver → `/<robot>/smarc/sound_velocity` (Float64) | **sensor stick** (default 3) |
 | `sound_vel` | Relays `smarc/sound_velocity` → WARAPS | **sensor stick** (default 3) |
 | `succorfish` | `succorfish_driver` on `/dev/ttyACM0` @ 115200 (Teensy OWTT link) | always |
@@ -198,7 +198,7 @@ ros2 run ublox_stick_bringup stick_bringup.sh 3   # on stick 3, etc.
 
 ```bash
 ENABLE_OWTT=true                 # false = GPS/WARAPS only, no acoustics
-ENABLE_WARAPS_COMMANDS=true      # false = level-1 sensor agent, no acoustic actions
+ENABLE_WARAPS_COMMANDS=true      # false = level-1 sensor agent, no officer, no acoustic actions
 BROADCAST_INTERVAL_S=auto        # 4 for modem 001, 2 for modem 002 (PPS epochs 1-4)
 LISTEN_FOR_MODEM_ID=auto         # 001→000 (first), 002→001 (waits)
 OWTT_ROLE=auto                   # leader|follower override
@@ -455,11 +455,25 @@ Default Z offset antenna → modem: **-2.4 m**. Override at launch:
 ros2 launch ublox_stick_bringup stick_gps_stack.launch.py modem_z_offset:=-2.4 ...
 ```
 
-### WARAPS MQTT (Level 1 only)
+### WARA-PS agent and MQTT
 
-Config: `ublox_stick_bringup/config/waraps_level1.yaml`
+The `waraps` window runs two nodes from smarc2's `waraps_officer` package, both under `/<robot>`:
 
-Publishes sensor heartbeat/position/heading/speed/etc. **No** exec/tst/bt topics.
+- `waraps_vehicle` publishes the heartbeat, `sensor_info` and the sensors. Any `waraps/sensor/*` string topic under `/<robot>` is picked up by itself, so `sound_velocity` and `acoustic` need no extra setup.
+- `waraps_officer` takes `exec/command` and `tst/command` and runs one task at a time. A task is the action server of that name, found from `waraps/action_server_heartbeat`. On the sticks those are the acoustic actions (`acoustic-abort`, and so on) in the `acoustic_actions` window.
+
+The officer only starts a task while `smarc/vehicle_health` reads READY. `acoustic_action_node` publishes that: READY while `acoustic_cmd_node`'s service is up, WAITING while it is not. With OWTT off there is no task to run, so the officer is not started and the heartbeat says `sensor` only.
+
+The bridge config follows the same switch as the officer: commands only when `ENABLE_WARAPS_COMMANDS` and `ENABLE_OWTT` are both on.
+
+| Config | Sent to the broker | Taken from the broker |
+|---|---|---|
+| `config/waraps_commands.yaml` (default) | heartbeat, sensors, direct and TST execution info, responses and feedback | `abort`, `exec/command`, `tst/command` |
+| `config/waraps_level1.yaml` (`ENABLE_WARAPS_COMMANDS=false` or `ENABLE_OWTT=false`) | heartbeat and sensors | `abort` |
+
+The bridge finds every `waraps/sensor/*` topic under `/<robot>` on its own, so neither config lists them. `waraps_commands.yaml` has the same topics as smarc2's `waraps.yaml`; that one's empty `to_ros_agents` list stops the bridge at startup.
+
+Set `WARAPS_CONFIG=<file>` to use another one.
 
 Upstream copies for smarc2 PR: `config/smarc2_upstream/`
 

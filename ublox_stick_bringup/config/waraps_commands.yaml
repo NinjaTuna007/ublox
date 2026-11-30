@@ -1,3 +1,6 @@
+# smarc2's str_json_mqtt_bridge/config/waraps.yaml with the same topics, less
+# its empty to_ros_agents list: an empty list has no parameter type, and the
+# bridge then dies at startup.
 /**:
     ros__parameters:
         mqtt:
@@ -12,21 +15,16 @@
               [
                 "heartbeat",
                 "sensor_info",
-                "sensor/position",
-                "sensor/heading",
-                "sensor/course",
-                "sensor/speed",
-                "sensor/roll",
-                "sensor/pitch",
-                "sensor/depth",
-                "sensor/sound_velocity",
-                "sensor/acoustic",
                 "direct_execution_info",
                 "exec/response",
                 "exec/feedback",
+                "tst_execution_info",
+                "tst/response",
+                "tst/feedback",
               ]
             to_ros:
               [
                 "abort",
                 "exec/command",
+                "tst/command",
               ]

@@ -26,16 +26,9 @@ GPS_BACKEND="${GPS_BACKEND:-serial_ubx}"
 SERIAL_BAUD="${SERIAL_BAUD:-115200}"
 ENABLE_NTRIP="${ENABLE_NTRIP:-true}"
 DEVICE_SERIAL_STRING="${DEVICE_SERIAL_STRING:-}"
-# Level 2 by default: wasp_bt, exec/command, and the acoustic action servers.
-# ENABLE_WARAPS_COMMANDS=false keeps the sensor-only agent and waraps_level1.yaml.
+# Level 2 by default: waraps_officer, exec/command, and the acoustic action servers.
+# ENABLE_WARAPS_COMMANDS=false runs waraps_vehicle alone with waraps_level1.yaml.
 ENABLE_WARAPS_COMMANDS="${ENABLE_WARAPS_COMMANDS:-true}"
-if [ -z "${WARAPS_CONFIG:-}" ]; then
-    if [ "$ENABLE_WARAPS_COMMANDS" = "true" ]; then
-        WARAPS_CONFIG="${PKG_SHARE}/config/waraps_commands.yaml"
-    else
-        WARAPS_CONFIG="${PKG_SHARE}/config/waraps_level1.yaml"
-    fi
-fi
 BEACON_NAME="${BEACON_NAME:-lolo}"
 BEACON_MODEM_ID="${BEACON_MODEM_ID:-007}"
 # Opt-in DDS isolation (default OFF). When 1/true: ROS_LOCALHOST_ONLY=1 and
@@ -46,6 +39,21 @@ DDS_ISOLATE="${DDS_ISOLATE:-0}"
 # OWTT acoustic setup: stick N <-> modem id 00N.
 # Sticks 1-2 are broadcasters (owtt_leader), sticks 3-4 are receivers (owtt_follower).
 ENABLE_OWTT="${ENABLE_OWTT:-true}"
+# The only WARA-PS tasks a stick has are the acoustic actions, so it takes
+# commands only when OWTT runs too. Otherwise the officer would put direct and
+# TST execution in the heartbeat and the bridge would take commands nobody runs.
+if [ "$ENABLE_WARAPS_COMMANDS" = "true" ] && [ "$ENABLE_OWTT" = "true" ]; then
+    TAKES_WARAPS_TASKS=true
+else
+    TAKES_WARAPS_TASKS=false
+fi
+if [ -z "${WARAPS_CONFIG:-}" ]; then
+    if [ "$TAKES_WARAPS_TASKS" = "true" ]; then
+        WARAPS_CONFIG="${PKG_SHARE}/config/waraps_commands.yaml"
+    else
+        WARAPS_CONFIG="${PKG_SHARE}/config/waraps_level1.yaml"
+    fi
+fi
 OWTT_ROLE="${OWTT_ROLE:-auto}"
 # How often the leader pushes a fresh DCCL Pose ($K) to the Teensy. Synced to
 # the 40 Hz TF publisher by default; set 0.02 for 50 Hz.
@@ -241,15 +249,19 @@ tmux new-window -t "$SESSION:1" -n 'foxglove'
 tmux select-window -t "$SESSION:1"
 tmux send-keys "${DDS_ENV_PREFIX}ros2 launch foxglove_bridge foxglove_bridge_launch.xml port:=$FOXGLOVE_PORT" C-m
 
-if [ "$ENABLE_WARAPS_COMMANDS" = "true" ]; then
-    WARAPS_AGENT_CMD="ros2 launch wasp_bt wasp_bt.launch robot_name:=$ROBOT_NAME agent_type:=$AGENT_TYPE pulse_rate:=$PULSE_RATE use_sim_time:=$USE_SIM_TIME"
-else
-    WARAPS_AGENT_CMD="ros2 launch wasp_bt wasp_mqtt_agent.launch robot_name:=$ROBOT_NAME agent_type:=$AGENT_TYPE pulse_rate:=$PULSE_RATE use_sim_time:=$USE_SIM_TIME"
-fi
+# waraps_vehicle is level 1: heartbeat and sensors. waraps_officer adds level 2:
+# it answers exec/command and runs each task on the action server of that name.
+VEHICLE_CMD="ros2 launch waraps_officer waraps_vehicle.launch robot_name:=$ROBOT_NAME agent_type:=$AGENT_TYPE pulse_rate:=$PULSE_RATE use_sim_time:=$USE_SIM_TIME"
+OFFICER_CMD="ros2 launch waraps_officer waraps_officer.launch robot_name:=$ROBOT_NAME pulse_rate:=$PULSE_RATE use_sim_time:=$USE_SIM_TIME"
 
 tmux new-window -t "$SESSION:2" -n 'waraps'
 tmux select-window -t "$SESSION:2"
-tmux send-keys "${DDS_ENV_PREFIX}PYTHONNOUSERSITE=1 $WARAPS_AGENT_CMD" C-m
+tmux send-keys "${DDS_ENV_PREFIX}PYTHONNOUSERSITE=1 $VEHICLE_CMD" C-m
+if [ "$TAKES_WARAPS_TASKS" = "true" ]; then
+    # Second pane of the same window, so the window numbers below stay put.
+    OFFICER_PANE=$(tmux split-window -v -t "$SESSION:2" -P -F '#{pane_id}')
+    tmux send-keys -t "$OFFICER_PANE" "${DDS_ENV_PREFIX}PYTHONNOUSERSITE=1 $OFFICER_CMD" C-m
+fi
 
 tmux new-window -t "$SESSION:3" -n 'mqtt'
 tmux select-window -t "$SESSION:3"
@@ -310,7 +322,7 @@ if [ "$ENABLE_OWTT" = "true" ]; then
     tmux send-keys "${DDS_ENV_PREFIX}$ACOUSTIC_CMD" C-m
     tmux select-window -t "$SESSION:$SERIAL_PING_WIN"
     tmux send-keys "${DDS_ENV_PREFIX}$SERIAL_PING_CMD" C-m
-    if [ "$ENABLE_WARAPS_COMMANDS" = "true" ]; then
+    if [ "$TAKES_WARAPS_TASKS" = "true" ]; then
         tmux rename-window -t "$SESSION:$SPARE_WIN" 'acoustic_actions'
         tmux select-window -t "$SESSION:$SPARE_WIN"
         tmux send-keys "${DDS_ENV_PREFIX}ros2 launch serial_ping_pkg acoustic_actions.launch robot_name:=$ROBOT_NAME beacon_name:=$BEACON_NAME beacon_modem_id:=$BEACON_MODEM_ID" C-m

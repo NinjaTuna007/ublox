@@ -12,15 +12,6 @@
               [
                 "heartbeat",
                 "sensor_info",
-                "sensor/position",
-                "sensor/heading",
-                "sensor/course",
-                "sensor/speed",
-                "sensor/roll",
-                "sensor/pitch",
-                "sensor/depth",
-                "sensor/sound_velocity",
-                "sensor/acoustic",
               ]
             to_ros:
               [

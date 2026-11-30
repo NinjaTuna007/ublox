@@ -17,7 +17,7 @@
   <exec_depend>ntrip_client_node</exec_depend>
   <exec_depend>ublox_stick_smarc</exec_depend>
   <exec_depend>ublox_stick_tf</exec_depend>
-  <exec_depend>wasp_bt</exec_depend>
+  <exec_depend>waraps_officer</exec_depend>
   <exec_depend>str_json_mqtt_bridge</exec_depend>
   <exec_depend>pvptu_driver</exec_depend>
 
