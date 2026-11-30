@@ -10,6 +10,14 @@ from launch_ros.actions import ComposableNodeContainer, Node
 from launch_ros.descriptions import ComposableNode
 from launch_ros.substitutions import FindPackageShare
 
+# NavSatFix of the receiver, relative to the robot namespace. Every node below
+# runs in that namespace, so the same relative name reaches all of them.
+FIX_TOPIC = 'ublox_gps_node/fix'
+# RTCM from the NTRIP client to ublox_dgnss. Both nodes publish and subscribe
+# the absolute /ntrip_client/rtcm, so it is remapped into the robot namespace,
+# or two bringups on one computer would share it.
+RTCM_TOPIC = 'ntrip_client/rtcm'
+
 
 def _launch_setup(context, *args, **kwargs):
     robot_name = LaunchConfiguration('robot_name').perform(context)
@@ -44,7 +52,6 @@ def _launch_setup(context, *args, **kwargs):
         output='screen',
         parameters=[{
             'frame_prefix': robot_name,
-            'latlon_topic': 'smarc/latlon',
             'modem_z_offset': modem_z_offset,
         }],
     )
@@ -57,8 +64,7 @@ def _launch_setup(context, *args, **kwargs):
         output='screen',
         parameters=[{
             'frame_prefix': robot_name,
-            'fix_topic': 'ublox_gps_node/fix',
-            'heading_topic': 'smarc/heading',
+            'fix_topic': FIX_TOPIC,
             'publish_rate': 40.0,
         }],
     )
@@ -76,7 +82,7 @@ def _launch_setup(context, *args, **kwargs):
                 'serial_port': serial_port,
                 'serial_baud': int(serial_baud),
                 'frame_id': frame_id,
-                'fix_topic': 'ublox_gps_node/fix',
+                'fix_topic': FIX_TOPIC,
             }],
         )
         actions.append(nmea_node)
@@ -138,7 +144,7 @@ def _launch_setup(context, *args, **kwargs):
                     namespace=robot_name,
                     parameters=dgnss_params,
                     remappings=[
-                        ('/ntrip_client/rtcm', '/{}/ntrip_client/rtcm'.format(robot_name)),
+                        ('/ntrip_client/rtcm', RTCM_TOPIC),
                     ],
                 ),
             ],
@@ -157,7 +163,7 @@ def _launch_setup(context, *args, **kwargs):
                     name='ublox_nav_sat_fix_hp',
                     namespace=robot_name,
                     remappings=[
-                        ('fix', 'ublox_gps_node/fix'),
+                        ('fix', FIX_TOPIC),
                     ],
                 ),
             ],
@@ -170,7 +176,7 @@ def _launch_setup(context, *args, **kwargs):
             namespace=robot_name,
             output='screen',
             parameters=[{
-                'fix_topic': 'ublox_gps_node/fix',
+                'fix_topic': FIX_TOPIC,
                 'velned_topic': 'ubx_nav_vel_ned',
                 'status_topic': 'ubx_nav_status',
                 'nmea_heading_topic': 'gnss_nmea_heading',
@@ -196,10 +202,10 @@ def _launch_setup(context, *args, **kwargs):
                 'password': LaunchConfiguration('password'),
                 'log_level': log_level,
                 'ntrip_version': LaunchConfiguration('ntrip_version'),
-                'gga_fix_topic': '/{}/ublox_gps_node/fix'.format(robot_name),
+                'gga_fix_topic': FIX_TOPIC,
                 'gga_send_period_sec': LaunchConfiguration('gga_send_period_sec'),
                 'namespace': robot_name,
-                'rtcm_topic': '/{}/ntrip_client/rtcm'.format(robot_name),
+                'rtcm_topic': RTCM_TOPIC,
             }.items(),
         )
         actions.append(ntrip_launch)

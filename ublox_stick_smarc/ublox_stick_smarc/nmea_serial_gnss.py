@@ -11,6 +11,7 @@ from geographic_msgs.msg import GeoPoint
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import NavSatFix, NavSatStatus
+from smarc_msgs.msg import Topics
 from std_msgs.msg import Float32
 
 try:
@@ -89,10 +90,9 @@ class NmeaSerialGnss(Node):
         )
 
         self.fix_pub = self.create_publisher(NavSatFix, self._fix_topic, gps_qos)
-        self.latlon_pub = self.create_publisher(GeoPoint, 'smarc/latlon', 10)
-        self.altitude_pub = self.create_publisher(Float32, 'smarc/altitude', 10)
-        self.speed_pub = self.create_publisher(Float32, 'smarc/speed', 10)
-        self.heading_pub = self.create_publisher(Float32, 'smarc/heading', 10)
+        self.latlon_pub = self.create_publisher(GeoPoint, Topics.POS_LATLON_TOPIC, 10)
+        self.speed_pub = self.create_publisher(Float32, Topics.SPEED_TOPIC, 10)
+        self.heading_pub = self.create_publisher(Float32, Topics.HEADING_TOPIC, 10)
 
         self._serial: Optional[serial.Serial] = None
         self._stop = threading.Event()
@@ -185,10 +185,6 @@ class NmeaSerialGnss(Node):
         latlon.longitude = lon
         latlon.altitude = alt_msl
         self.latlon_pub.publish(latlon)
-
-        alt_msg = Float32()
-        alt_msg.data = float(alt_msl)
-        self.altitude_pub.publish(alt_msg)
 
         if quality <= 0:
             return

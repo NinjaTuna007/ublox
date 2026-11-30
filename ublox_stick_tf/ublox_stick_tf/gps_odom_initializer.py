@@ -7,6 +7,7 @@ from geometry_msgs.msg import TransformStamped
 from geographic_msgs.msg import GeoPoint
 import rclpy
 from rclpy.node import Node
+from smarc_msgs.msg import Topics
 from tf2_ros import StaticTransformBroadcaster
 
 from ublox_stick_tf import stick_transforms as st
@@ -19,7 +20,6 @@ class GpsOdomInitializer(Node):
         super().__init__('gps_odom_initializer')
 
         self.declare_parameter('frame_prefix', 'stick_1')
-        self.declare_parameter('latlon_topic', 'smarc/latlon')
         self.declare_parameter('update_rate', 1.0)
         self.declare_parameter('verbose', False)
         self.declare_parameter('modem_x_offset', 0.0)
@@ -27,7 +27,6 @@ class GpsOdomInitializer(Node):
         self.declare_parameter('modem_z_offset', -2.4)
 
         self.frame_prefix = self.get_parameter('frame_prefix').value
-        latlon_topic = self.get_parameter('latlon_topic').value
         update_rate = float(self.get_parameter('update_rate').value)
         self.verbose = bool(self.get_parameter('verbose').value)
 
@@ -38,13 +37,13 @@ class GpsOdomInitializer(Node):
         self.transforms = []
 
         self.static_broadcaster = StaticTransformBroadcaster(self)
-        self.create_subscription(GeoPoint, latlon_topic, self.latlon_callback, 10)
+        self.create_subscription(GeoPoint, Topics.POS_LATLON_TOPIC, self.latlon_callback, 10)
 
         period = 1.0 / update_rate if update_rate > 0.0 else 1.0
         self.timer = self.create_timer(period, self.republish)
 
         self.get_logger().info(
-            'GPS odom initializer waiting for fix on "{}"'.format(latlon_topic))
+            'GPS odom initializer waiting for fix on "{}"'.format(Topics.POS_LATLON_TOPIC))
 
     def _modem_static_transform(self, x, y, z):
         tf = TransformStamped()

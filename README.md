@@ -40,7 +40,7 @@ flowchart LR
 | `ublox_dgnss_node` | Driver for the ZED-X20P (USB or serial); injects RTCM, configures the receiver |
 | `ublox_nav_sat_fix_hp_node` | Turns high-precision UBX position into `sensor_msgs/NavSatFix` |
 | `ublox_stick_smarc` | Publishes `smarc/latlon`, `smarc/speed`, `smarc/heading` |
-| `ublox_stick_tf` | Publishes TF: `utm_* → utm → {robot}/odom → base_link → modem_link` |
+| `ublox_stick_tf` | Publishes TF: `utm_* → utm → {robot}/odom → base_link → modem_link`, and the same pose on `smarc/odom` |
 | `ublox_stick_bringup` | Launch files, tmux script, RTK credentials template, WARAPS L1 config |
 | `ublox_dgnss` | Metapackage + receiver TOML configs |
 | `ublox_ubx_msgs` / `ublox_ubx_interfaces` | Low-level u-blox message definitions |
@@ -387,6 +387,7 @@ ros2 run tf2_tools view_frames
 | `/stick_1/smarc/latlon` | ~25 Hz | Lat / lon / alt for WARAPS and TF |
 | `/stick_1/smarc/speed` | ~25 Hz | Ground speed (m/s) |
 | `/stick_1/smarc/heading` | ~25 Hz | Ground-track heading (rad) |
+| `/stick_1/smarc/odom` | 40 Hz | `nav_msgs/Odometry`: the `stick_1/odom` → `stick_1/base_link` pose of the TF, with the receiver's ENU x/y/z variances from UBX-NAV-COV in `pose.covariance` (0 until NAV-COV arrives, and always 0 on the NMEA fallback). The orientation is not measured (yaw is course over ground) and carries a variance of 1e6 rad². Twist is zero. |
 | `/stick_1/ntrip_client/rtcm` | ~1–3 Hz | RTCM corrections (injected into receiver) |
 
 Topics **removed** on purpose (old stack had 3 RTCM topics; only NTRIP input is useful):
