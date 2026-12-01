@@ -227,6 +227,15 @@ if tmux has-session -t "=$SESSION" 2>/dev/null; then
     echo "ERROR: tmux session $SESSION already exists; stop it before starting another bringup." >&2
     exit 1
 fi
+# Killed sessions leave FastDDS shared-memory segments. The next driver then
+# blocks in SharedMemTransport::send and stops reading the port (HIL2
+# 2026-11-30). Clean removes segments with no live owner, so another stick
+# that is already up keeps its own.
+if command -v fastdds >/dev/null 2>&1; then
+    fastdds shm clean || echo "WARNING: fastdds shm clean failed; leftover segments may still deadlock a node." >&2
+else
+    echo "WARNING: fastdds is not on PATH; leftover shared-memory segments were not cleaned." >&2
+fi
 tmux -2 new-session -d -s "$SESSION" -n 'gps' || exit 1
 # DDS isolation is opt-in only (DDS_ISOLATE=1). Default: strip any ambient
 # ROS_LOCALHOST_ONLY / ROS_DOMAIN_ID so sticks share one discovery graph.
