@@ -185,7 +185,7 @@ The bringup supports **sticks 1–4**, each with its own SWEPOS RTK account and 
 On each stick's computer, fill in all four credential pairs in `rtk_credentials.env`, then launch with that stick's number:
 
 ```bash
-ros2 run ublox_stick_bringup stick_bringup.sh 3   # on stick 3, etc.
+PING_MODEM_IDS=003,004 ros2 run ublox_stick_bringup stick_bringup.sh 3   # on stick 3; the same list on stick 4
 ```
 
 **How it works:**
@@ -201,6 +201,7 @@ ENABLE_OWTT=true                 # false = GPS/WARAPS only, no acoustics
 ENABLE_WARAPS_COMMANDS=true      # false = level-1 sensor agent, no officer, no acoustic actions
 BROADCAST_INTERVAL_S=auto        # 4 for modem 001, 2 for modem 002 (PPS epochs 1-4)
 LEADER_SLOT_INTERVAL_S=2         # how often any leader is on the air (4 with only 001); followers and acoustic_cmd send outside it
+PING_MODEM_IDS=                  # followers that send $P, this stick included, the same list on every follower. Required for a follower. No default.
 LISTEN_FOR_MODEM_ID=auto         # 001→000 (first), 002→001 (waits)
 OWTT_ROLE=auto                   # leader|follower override
 IGNORE_PPS_AFTER_S=0             # holdover experiment: ignore PPS after N s (stick 4 only)
@@ -232,8 +233,8 @@ ls /dev/serial/by-id/
 
 # 2. Launch, pinning each stick to a box for that run (Foxglove port must
 #    differ — it defaults to 8765):
-TEENSY_USB_SERIAL=18013580   ros2 run ublox_stick_bringup stick_bringup.sh 3
-TEENSY_USB_SERIAL=<serialB> FOXGLOVE_PORT=8766 \
+PING_MODEM_IDS=003,004 TEENSY_USB_SERIAL=18013580   ros2 run ublox_stick_bringup stick_bringup.sh 3
+PING_MODEM_IDS=003,004 TEENSY_USB_SERIAL=<serialB> FOXGLOVE_PORT=8766 \
   ros2 run ublox_stick_bringup stick_bringup.sh 4
 ```
 
@@ -244,7 +245,7 @@ Everything else is already separated per stick by **topic namespace** (`/stick_3
 Optional hard DDS isolation (off unless you ask for it) — localhost-only discovery plus `ROS_DOMAIN_ID=<stick number>` inside that bringup's tmux session only:
 
 ```bash
-DDS_ISOLATE=1 FOXGLOVE_PORT=8766 ros2 run ublox_stick_bringup stick_bringup.sh 4
+PING_MODEM_IDS=003,004 DDS_ISOLATE=1 FOXGLOVE_PORT=8766 ros2 run ublox_stick_bringup stick_bringup.sh 4
 ```
 
 Use that when pier laptops on the same wifi cause Humble↔Jazzy crosstalk / foreign TF latch. Ambient `ROS_LOCALHOST_ONLY` / `ROS_DOMAIN_ID` in your shell are ignored unless `DDS_ISOLATE=1`.
@@ -252,7 +253,7 @@ Use that when pier laptops on the same wifi cause Humble↔Jazzy crosstalk / for
 For the **OCXO holdover experiment** (stick 04): the ROS side is **identical** — the full GNSS stack and NTRIP keep running; only the Teensy's timing reference changes, and that change is **firmware-configured, not hardware**. At follower start the node sends `$ZIGNOREPPSAFTER=0`, waits for `#IGNOREPPSAFTER,0`, then `$ZIGNOREPPSAFTER=<seconds>` and waits for that ACK (all other sticks leave the param at `0` and skip this). Firmware arms the deadline from **that command** (not Teensy boot), so restarting `serial_ping` restarts the countdown. After N seconds it stops accepting real PPS; `last_real_pps_us` goes stale and timing drifts into OCXO holdover 1.2 s after the last accepted PPS — exactly as if the PPS wire had been cut. Set it per launch:
 
 ```bash
-IGNORE_PPS_AFTER_S=600 FOXGLOVE_PORT=8766 \
+PING_MODEM_IDS=003,004 IGNORE_PPS_AFTER_S=600 FOXGLOVE_PORT=8766 \
   ros2 run ublox_stick_bringup stick_bringup.sh 4   # 10 min PPS discipline, then free-run
 ```
 

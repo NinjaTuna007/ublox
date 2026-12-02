@@ -150,7 +150,8 @@ Single box + unset pin → bringup wildcards the only Dual Serial present.
 
 ```bash
 source ~/colcon_ws/install/setup.bash
-SKIP_ATTACH=1 ros2 run ublox_stick_bringup stick_bringup.sh <N>
+# A follower also needs PING_MODEM_IDS: the followers that send $P, this stick included, the same list on every follower.
+SKIP_ATTACH=1 PING_MODEM_IDS=003,004 ros2 run ublox_stick_bringup stick_bringup.sh <N>
 tmux list-windows -t stick_<N>_bringup
 ```
 
@@ -202,5 +203,5 @@ Stick roles (default):
 3. Compile + HalfKay + upload `owtt_teensy` (`usb=serial2`).  
 4. `$ZGNSSDEBUG=1` → expect `uart_baud=921600`, rising `ubx_ok`/`nmea`.  
 5. Wait for `PPS_LOCKED` + `utc_valid=1` before OWTT claims.  
-6. Pin serial if multi-box; `SKIP_ATTACH=1 stick_bringup.sh <N>`.  
+6. Pin serial if multi-box. A follower also sets `PING_MODEM_IDS` (the followers that send `$P`, this stick included, the same list on every follower). `SKIP_ATTACH=1 stick_bringup.sh <N>`.  
 7. Verify fix topic; then modem `#Y,OK` / ranging as applicable.

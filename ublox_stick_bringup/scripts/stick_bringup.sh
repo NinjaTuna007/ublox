@@ -236,6 +236,25 @@ if command -v fastdds >/dev/null 2>&1; then
 else
     echo "WARNING: fastdds is not on PATH; leftover shared-memory segments were not cleaned." >&2
 fi
+# Followers that send $P. The same list on every follower, this stick included.
+# No default: an empty list would make every follower ping every slot.
+PING_MODEM_IDS="${PING_MODEM_IDS:-}"
+if [ "$ENABLE_OWTT" = "true" ]; then
+    _role="$OWTT_ROLE"
+    if [ "$_role" = "auto" ]; then
+        if [ "$STICK_NUMBER" = "1" ] || [ "$STICK_NUMBER" = "2" ]; then
+            _role=leader
+        else
+            _role=follower
+        fi
+    fi
+    if [ "$_role" = "follower" ] && [ -z "$PING_MODEM_IDS" ]; then
+        echo "ERROR: PING_MODEM_IDS is empty." >&2
+        echo "Set it to the modem ids of the followers that send \$P, this stick included, the same list on every follower." >&2
+        exit 1
+    fi
+fi
+
 tmux -2 new-session -d -s "$SESSION" -n 'gps' || exit 1
 # DDS isolation is opt-in only (DDS_ISOLATE=1). Default: strip any ambient
 # ROS_LOCALHOST_ONLY / ROS_DOMAIN_ID so sticks share one discovery graph.
@@ -297,7 +316,7 @@ if [ "$ENABLE_OWTT" = "true" ]; then
     if [ "$OWTT_ROLE" = "leader" ]; then
         SERIAL_PING_CMD="ros2 launch serial_ping_pkg owtt_leader_node.launch own_modem_id:=$MODEM_ID listen_for_modem_id:=$LISTEN_FOR_MODEM_ID broadcast_interval_s:=$BROADCAST_INTERVAL_S robot_name:=$ROBOT_NAME send_period_s:=$GPS_SEND_PERIOD_S payload_ttl_epochs:=$PAYLOAD_TTL_EPOCHS max_position_age_s:=$MAX_POSITION_AGE_S"
     else
-        SERIAL_PING_CMD="ros2 launch serial_ping_pkg owtt_follower_node.launch own_modem_id:=$MODEM_ID ignore_pps_after_s:=$IGNORE_PPS_AFTER_S robot_name:=$ROBOT_NAME sound_velocity_robot:=$SVS_SOURCE_ROBOT broadcast_interval_s:=$LEADER_SLOT_INTERVAL_S"
+        SERIAL_PING_CMD="ros2 launch serial_ping_pkg owtt_follower_node.launch own_modem_id:=$MODEM_ID ignore_pps_after_s:=$IGNORE_PPS_AFTER_S robot_name:=$ROBOT_NAME sound_velocity_robot:=$SVS_SOURCE_ROBOT broadcast_interval_s:=$LEADER_SLOT_INTERVAL_S ping_modem_ids:=$PING_MODEM_IDS"
     fi
     # Own window. Ctrl-C in serial_ping must not take the abort service down.
     # broadcast_offset_s stays at its default, 0: the leaders' slots start on UTC offset 0.
